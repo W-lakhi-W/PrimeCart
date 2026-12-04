@@ -85,9 +85,9 @@ Create a staff account with `backend\.venv\Scripts\python.exe backend\manage.py 
 `seed_demo_data` adds sample customers, orders, and support tickets for the admin dashboard. It is safe to rerun and creates demo-only customer accounts with unusable passwords.
 
 ---
-## 🌐 Live Demo
+## Live Demo
 
-👉 https://prime-cart-frontend-47k05i814-lakhipunia123-7957s-projects.vercel.app/
+[PrimeCart – Visit Website](https://prime-cart-frontend-47k05i814-lakhipunia123-7957s-projects.vercel.app/)
 
 ## 📸 Screenshots
 
