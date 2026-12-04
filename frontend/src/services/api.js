@@ -4,8 +4,15 @@ import { setCartOwner } from "../redux/cartSlice";
 import { clearOrders } from "../redux/orderSlice";
 import { store } from "../redux/store";
 
-const baseURL =
-  import.meta.env.VITE_API_BASE_URL || "http://127.0.0.1:8000/api";
+const configuredBaseURL = import.meta.env.VITE_API_BASE_URL
+  ?.trim()
+  .replace(/\/+$/, "");
+const apiBaseURL = configuredBaseURL
+  ? configuredBaseURL.endsWith("/api")
+    ? configuredBaseURL
+    : `${configuredBaseURL}/api`
+  : null;
+const baseURL = apiBaseURL || "http://127.0.0.1:8000/api";
 const api = axios.create({ baseURL });
 const pendingGetRequests = new Map();
 let refreshRequest;

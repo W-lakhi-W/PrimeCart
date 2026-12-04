@@ -25,11 +25,13 @@ npm install
 npm run dev
 ```
 
-The frontend is a Vite application in `frontend/`. It calls `http://127.0.0.1:8000/api` by default. To use a different backend, create `frontend/.env` with:
+The frontend is a Vite application in `frontend/`. It reads `VITE_API_BASE_URL` from the repository-root `.env` file and defaults to `http://127.0.0.1:8000/api` when the variable is unset. Set it to your backend URL ending in `/api`:
 
 ```env
-VITE_API_BASE_URL=http://127.0.0.1:8000/api
+VITE_API_BASE_URL=https://your-backend.vercel.app/api
 ```
+
+For Vercel deployments, add `VITE_API_BASE_URL` to the **frontend project's** Environment Variables and redeploy after changing it.
 
 ### API endpoints
 
