@@ -60,6 +60,15 @@ Create a staff account with `backend\.venv\Scripts\python.exe backend\manage.py 
 
 👉 
 
+## 📸 Screenshots
+
+|  |  |
+|---|---|
+| <img src="Screenshot1.png" alt="PrimeCart screenshot 1" width="100%"> | <img src="Screenshot2.png" alt="PrimeCart screenshot 2" width="100%"> |
+| <img src="Screenshot3.png" alt="PrimeCart screenshot 3" width="100%"> | <img src="Screenshot4.png" alt="PrimeCart screenshot 4" width="100%"> |
+| <img src="Screenshot5.png" alt="PrimeCart screenshot 5" width="100%"> | <img src="Screenshot6.png" alt="PrimeCart screenshot 6" width="100%"> |
+| <img src="Screenshot7.png" alt="PrimeCart screenshot 7" width="100%"> | <img src="Screenshot8.png" alt="PrimeCart screenshot 8" width="100%"> |
+
 ## ✨ Features
 
 ### 🏠 Home
