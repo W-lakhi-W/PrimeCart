@@ -58,7 +58,7 @@ Create a staff account with `backend\.venv\Scripts\python.exe backend\manage.py 
 ---
 ## 🌐 Live Demo
 
-👉 https://nova-cart-flame.vercel.app/
+👉 
 
 ## ✨ Features
 
