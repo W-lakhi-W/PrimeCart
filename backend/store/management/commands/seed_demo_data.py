@@ -2,6 +2,7 @@ from datetime import timedelta
 from decimal import Decimal
 
 from django.contrib.auth import get_user_model
+from django.core.management import call_command
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 from django.utils import timezone
@@ -56,16 +57,32 @@ TICKET_DATA = [
 
 
 class Command(BaseCommand):
-    help = "Create idempotent sample customers, orders, and support tickets."
+    help = (
+        "Ensure the product catalog, then create demo customers, orders, "
+        "and support tickets."
+    )
 
-    @transaction.atomic
     def handle(self, *args, **options):
         products = list(Product.objects.order_by("id")[:9])
+        has_placeholder_images = Product.objects.filter(
+            brand="PrimeCart Demo",
+            thumbnail__startswith=(
+                "https://placehold.co/600x600/png?text=PrimeCart+"
+            ),
+        ).exists()
+        if len(products) < 9 or has_placeholder_images:
+            call_command("import_products", verbosity=options["verbosity"])
+            products = list(Product.objects.order_by("id")[:9])
         if len(products) < 9:
             raise CommandError(
-                "Import at least 9 products before seeding demo data."
+                "The product import must provide at least 9 products "
+                "before demo orders can be seeded."
             )
 
+        self._seed_related_data(products)
+
+    @transaction.atomic
+    def _seed_related_data(self, products):
         user_model = get_user_model()
         customers = []
         for email, first_name, last_name, phone in CUSTOMERS:
@@ -150,7 +167,7 @@ class Command(BaseCommand):
 
         self.stdout.write(
             self.style.SUCCESS(
-                "Demo data ready: "
+                f"Demo data ready: {Product.objects.count()} products, "
                 f"{len(customers)} customers, {Order.objects.filter(order_code__startswith='DEMO-').count()} demo orders, "
                 f"{SupportTicket.objects.filter(user__email__endswith='@example.test').count()} demo tickets "
                 f"({created_orders} orders and {created_tickets} tickets added)."

@@ -1,4 +1,5 @@
 from decimal import Decimal
+from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
 from django.core.management import call_command
@@ -479,6 +480,89 @@ class StoreApiTests(APITestCase):
 
 
 class DemoDataCommandTests(APITestCase):
+    def test_seed_demo_data_creates_products_when_catalog_is_empty(self):
+        def import_catalog(command_name, verbosity):
+            self.assertEqual(command_name, "import_products")
+            for product_id in range(1, 10):
+                thumbnail = f"https://images.example.test/{product_id}.jpg"
+                Product.objects.update_or_create(
+                    id=product_id,
+                    defaults={
+                        "title": f"Imported product {product_id}",
+                        "category": "demo",
+                        "price": Decimal("10.00"),
+                        "stock": 10,
+                        "thumbnail": thumbnail,
+                        "images": [thumbnail],
+                    },
+                )
+
+        with patch(
+            "store.management.commands.seed_demo_data.call_command",
+            side_effect=import_catalog,
+        ) as importer:
+            call_command("seed_demo_data", verbosity=0)
+            call_command("seed_demo_data", verbosity=0)
+
+        self.assertEqual(importer.call_count, 1)
+        self.assertEqual(Product.objects.count(), 9)
+        self.assertFalse(
+            Product.objects.filter(
+                thumbnail__startswith="https://placehold.co/"
+            ).exists()
+        )
+        self.assertEqual(OrderItem.objects.count(), 9)
+        self.assertEqual(
+            Order.objects.filter(order_code__startswith="DEMO-").count(),
+            5,
+        )
+        self.assertEqual(
+            SupportTicket.objects.filter(
+                user__email__endswith="@example.test"
+            ).count(),
+            4,
+        )
+
+    def test_seed_demo_data_refreshes_placeholder_product_images(self):
+        for product_id in range(1, 10):
+            Product.objects.create(
+                title=f"Demo placeholder {product_id}",
+                category="demo",
+                price=Decimal("10.00"),
+                stock=10,
+                brand="PrimeCart Demo",
+                thumbnail=(
+                    "https://placehold.co/600x600/png?text=PrimeCart+Product"
+                ),
+            )
+
+        def refresh_catalog(command_name, verbosity):
+            self.assertEqual(command_name, "import_products")
+            for product in Product.objects.all():
+                thumbnail = f"https://images.example.test/{product.pk}.jpg"
+                Product.objects.filter(pk=product.pk).update(
+                    brand="Imported Catalog",
+                    thumbnail=thumbnail,
+                    images=[thumbnail],
+                )
+
+        with patch(
+            "store.management.commands.seed_demo_data.call_command",
+            side_effect=refresh_catalog,
+        ) as importer:
+            call_command("seed_demo_data", verbosity=0)
+
+        importer.assert_called_once_with("import_products", verbosity=0)
+        self.assertFalse(
+            Product.objects.filter(
+                thumbnail__startswith="https://placehold.co/"
+            ).exists()
+        )
+        self.assertEqual(
+            Order.objects.filter(order_code__startswith="DEMO-").count(),
+            5,
+        )
+
     def test_seed_demo_data_is_repeatable(self):
         for index in range(9):
             Product.objects.create(

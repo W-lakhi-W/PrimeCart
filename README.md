@@ -87,7 +87,7 @@ Create a staff account with `backend\.venv\Scripts\python.exe backend\manage.py 
 ---
 ## 🌐 Live Demo
 
-👉 
+👉 https://prime-cart-frontend-47k05i814-lakhipunia123-7957s-projects.vercel.app/
 
 ## 📸 Screenshots
 
