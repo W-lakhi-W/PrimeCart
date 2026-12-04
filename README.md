@@ -49,7 +49,34 @@ VITE_API_BASE_URL=http://127.0.0.1:8000/api
 - `/api/admin/` — staff-only dashboard, product management, homepage placement, order management, customer list, and ticket inbox APIs.
 - `backend\.venv\Scripts\python.exe backend\manage.py test store` — run backend API tests from the project root.
 
-The backend uses SQLite by default. In development, CORS allows localhost frontend origins on any port so Vite's fallback port works. Before deployment, configure `DJANGO_SECRET_KEY`, `DJANGO_DEBUG`, `DJANGO_ALLOWED_HOSTS`, and the exact `CORS_ALLOWED_ORIGINS`. JWTs are stored in browser localStorage for this demo; production deployments should consider HttpOnly secure cookies, HTTPS, and additional abuse controls such as signup/login rate limiting.
+The backend uses SQLite by default for local development. For deployment, configure `DJANGO_SECRET_KEY`, `DJANGO_DEBUG`, `DJANGO_ALLOWED_HOSTS`, `CORS_ALLOWED_ORIGINS`, and a persistent PostgreSQL `DATABASE_URL`. JWTs are stored in browser localStorage for this demo; production deployments should consider HttpOnly secure cookies and additional abuse controls such as signup/login rate limiting.
+
+## Deploy on Vercel (Hobby)
+
+Vercel supports both Vite SPAs and Django apps. Create **two Vercel projects** from this GitHub repository so each can use its own root directory:
+
+1. **Frontend:** Set the Root Directory to `frontend`. Vercel detects Vite; use `npm run build` and `dist` if prompted. Set `VITE_API_BASE_URL` to the backend URL ending in `/api` once that URL is known, for example `https://<backend-project>.vercel.app/api`.
+2. **Backend:** Create another project from the same repository and set its Root Directory to `backend`. Vercel detects Django from `manage.py`. Add these environment variables for Production:
+   - `DJANGO_SECRET_KEY` — a unique, random Django secret.
+   - `DJANGO_DEBUG` — `false`.
+   - `DJANGO_ALLOWED_HOSTS` — the backend hostname only, without `https://` (for example, `<backend-project>.vercel.app`).
+   - `CORS_ALLOWED_ORIGINS` — the exact frontend origin, including `https://` (for example, `https://<frontend-project>.vercel.app`).
+   - `DATABASE_URL` — a PostgreSQL connection URL from a persistent database provider.
+3. After both projects have their production domains, confirm the frontend API URL and backend CORS origin match those domains. Add preview domains to `CORS_ALLOWED_ORIGINS` only if you need frontend preview deployments to call the API.
+4. Initialize the production database once. From the project root in PowerShell, set the same database URL and Django settings used by the backend project, then run:
+
+   ```powershell
+   $env:DATABASE_URL = "<production PostgreSQL connection URL>"
+   $env:DJANGO_SECRET_KEY = "<the backend DJANGO_SECRET_KEY>"
+   $env:DJANGO_DEBUG = "false"
+   $env:DJANGO_ALLOWED_HOSTS = "<backend-project>.vercel.app"
+   $env:CORS_ALLOWED_ORIGINS = "https://<frontend-project>.vercel.app"
+   backend\.venv\Scripts\python.exe backend\manage.py migrate
+   backend\.venv\Scripts\python.exe backend\manage.py import_products
+   backend\.venv\Scripts\python.exe backend\manage.py seed_demo_data
+   ```
+
+Vercel Functions are serverless, so the local SQLite database is not suitable for persistent customer and order data. Use a managed PostgreSQL database; its free-tier limits and terms are separate from Vercel's Hobby plan. Keep all secrets in Vercel's Environment Variables settings, not in Git. For current setup details and plan limits, see [Vercel's Vite guide](https://vercel.com/docs/frameworks/frontend/vite), [Django guide](https://vercel.com/docs/frameworks/full-stack/django), [Hobby pricing](https://vercel.com/pricing), and [Function limits](https://vercel.com/docs/functions/limitations).
 
 Create a staff account with `backend\.venv\Scripts\python.exe backend\manage.py createsuperuser --username admin@example.com --email admin@example.com`. Sign in through the storefront; staff users are directed to `/admin`.
 

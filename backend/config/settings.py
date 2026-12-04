@@ -1,20 +1,50 @@
 import os
 from datetime import timedelta
 from pathlib import Path
+from urllib.parse import parse_qs, unquote, urlparse
 
+from django.core.exceptions import ImproperlyConfigured
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-SECRET_KEY = os.environ.get(
-    "DJANGO_SECRET_KEY",
-    "novacart-local-development-key-change-before-deployment",
+IS_VERCEL = os.environ.get("VERCEL") == "1"
+DEBUG = os.environ.get(
+    "DJANGO_DEBUG", "false" if IS_VERCEL else "true"
+).lower() == "true"
+if IS_VERCEL:
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+if not DEBUG:
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+
+SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY")
+if not DEBUG and not SECRET_KEY:
+    raise ImproperlyConfigured("Set DJANGO_SECRET_KEY when DEBUG is disabled.")
+SECRET_KEY = SECRET_KEY or (
+    "novacart-local-development-key-change-before-deployment"
 )
-DEBUG = os.environ.get("DJANGO_DEBUG", "true").lower() == "true"
+
+database_url = os.environ.get("DATABASE_URL")
+allowed_hosts = os.environ.get("DJANGO_ALLOWED_HOSTS")
+cors_allowed_origins = os.environ.get("CORS_ALLOWED_ORIGINS")
+if not DEBUG:
+    required_settings = {
+        "DATABASE_URL": database_url,
+        "DJANGO_ALLOWED_HOSTS": allowed_hosts,
+        "CORS_ALLOWED_ORIGINS": cors_allowed_origins,
+    }
+    missing_settings = [
+        name for name, value in required_settings.items() if not value
+    ]
+    if missing_settings:
+        raise ImproperlyConfigured(
+            "Set these environment variables when DEBUG is disabled: "
+            + ", ".join(missing_settings)
+        )
+
 ALLOWED_HOSTS = [
     host.strip()
-    for host in os.environ.get(
-        "DJANGO_ALLOWED_HOSTS", "127.0.0.1,localhost"
-    ).split(",")
+    for host in (allowed_hosts or "127.0.0.1,localhost").split(",")
     if host.strip()
 ]
 
@@ -62,12 +92,34 @@ TEMPLATES = [
 WSGI_APPLICATION = "config.wsgi.application"
 ASGI_APPLICATION = "config.asgi.application"
 
-DATABASES = {
-    "default": {
-        "ENGINE": "django.db.backends.sqlite3",
-        "NAME": BASE_DIR / "db.sqlite3",
+if database_url:
+    parsed_database_url = urlparse(database_url)
+    if parsed_database_url.scheme not in {"postgres", "postgresql"}:
+        raise ImproperlyConfigured(
+            "DATABASE_URL must use the postgres or postgresql scheme."
+        )
+    database_query = parse_qs(parsed_database_url.query)
+    DATABASES = {
+        "default": {
+            "ENGINE": "django.db.backends.postgresql",
+            "NAME": unquote(parsed_database_url.path.lstrip("/")),
+            "USER": unquote(parsed_database_url.username or ""),
+            "PASSWORD": unquote(parsed_database_url.password or ""),
+            "HOST": parsed_database_url.hostname or "",
+            "PORT": parsed_database_url.port or "",
+            "CONN_MAX_AGE": 0,
+            "OPTIONS": {
+                "sslmode": database_query.get("sslmode", ["require"])[0],
+            },
+        }
     }
-}
+else:
+    DATABASES = {
+        "default": {
+            "ENGINE": "django.db.backends.sqlite3",
+            "NAME": BASE_DIR / "db.sqlite3",
+        }
+    }
 
 AUTH_PASSWORD_VALIDATORS = [
     {
@@ -101,14 +153,15 @@ TIME_ZONE = "Asia/Kolkata"
 USE_I18N = True
 USE_TZ = True
 
-STATIC_URL = "static/"
+STATIC_URL = "/static/"
+STATIC_ROOT = BASE_DIR / "staticfiles"
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 CORS_ALLOWED_ORIGINS = [
     origin.strip()
-    for origin in os.environ.get(
-        "CORS_ALLOWED_ORIGINS",
-        "http://localhost:5173,http://127.0.0.1:5173",
+    for origin in (
+        cors_allowed_origins
+        or "http://localhost:5173,http://127.0.0.1:5173"
     ).split(",")
     if origin.strip()
 ]
